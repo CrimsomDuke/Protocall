@@ -1,3 +1,21 @@
+
+/** Prevent text selection unless it's input*/
+*:not(input):not(textarea){
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* Remove the "ugly blue/gray" tap highlight on mobile */
+* {
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Enable smooth scrolling but hide scrollbars for a cleaner look */
+.hide-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+
 html, body {
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
 }

@@ -5,6 +5,8 @@
         public MainPage()
         {
             InitializeComponent();
+
+            rootComponent.ComponentType = typeof(Components.Routes);
         }
     }
 }

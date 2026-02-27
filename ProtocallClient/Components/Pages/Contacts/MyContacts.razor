@@ -1,0 +1,19 @@
+﻿
+@using Microsoft.Extensions.Localization
+@using ProtocallClient.Resources.Localizer
+
+@inject IStringLocalizer<AppResources> Localizer;
+
+@page "/my-contacts"
+
+<h3>@Localizer["MyContactsLbl"]</h3>
+
+@code {
+
+}
+
+<div>
+    <ul>
+        <li>Robert Poisson</li>
+    </ul>
+</div>

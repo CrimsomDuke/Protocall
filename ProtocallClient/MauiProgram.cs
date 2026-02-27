@@ -1,5 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
-
+using MudBlazor.Services;
 namespace ProtocallClient
 {
     public static class MauiProgram
@@ -14,7 +14,11 @@ namespace ProtocallClient
                     fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
                 });
 
+            builder.Services.AddLocalization();
+
             builder.Services.AddMauiBlazorWebView();
+
+            builder.Services.AddMudServices();
 
 #if DEBUG
     		builder.Services.AddBlazorWebViewDeveloperTools();
