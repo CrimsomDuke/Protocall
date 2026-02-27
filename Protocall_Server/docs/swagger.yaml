@@ -1,0 +1,19 @@
+info:
+  contact: {}
+  description: Testing Swagger APIs.
+  title: Protocall-API
+  version: "1.0"
+paths:
+  /api/:
+    get:
+      responses: {}
+      summary: Home endpoint
+  /api/auth/register:
+    post:
+      responses: {}
+      summary: Register in a user
+  /auth/login:
+    post:
+      responses: {}
+      summary: Logs in a user
+swagger: "2.0"

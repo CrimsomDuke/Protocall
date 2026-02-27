@@ -1,4 +1,4 @@
-﻿package wrappers
+package wrappers
 
 type PagedResult[T any] struct {
 	Items        []T    `json:"items"`

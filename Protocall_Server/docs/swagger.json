@@ -1,0 +1,29 @@
+{
+    "swagger": "2.0",
+    "info": {
+        "description": "Testing Swagger APIs.",
+        "title": "Protocall-API",
+        "contact": {},
+        "version": "1.0"
+    },
+    "paths": {
+        "/api/": {
+            "get": {
+                "summary": "Home endpoint",
+                "responses": {}
+            }
+        },
+        "/api/auth/register": {
+            "post": {
+                "summary": "Register in a user",
+                "responses": {}
+            }
+        },
+        "/auth/login": {
+            "post": {
+                "summary": "Logs in a user",
+                "responses": {}
+            }
+        }
+    }
+}

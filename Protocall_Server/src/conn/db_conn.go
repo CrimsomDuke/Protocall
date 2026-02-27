@@ -1,4 +1,4 @@
-﻿package conn
+package conn
 
 import (
 	"gorm.io/gorm"

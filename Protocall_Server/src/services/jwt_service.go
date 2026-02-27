@@ -1,8 +1,9 @@
-﻿package services
+package services
 
 import (
-	"crimsomlabs.com/protocall_server/src/models/users"
 	"fmt"
+
+	"crimsomlabs.com/protocall_server/src/models/users"
 	"github.com/golang-jwt/jwt/v4"
 )
 

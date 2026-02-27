@@ -1,4 +1,4 @@
-﻿package pojos
+package pojos
 
 type LoginViewModel struct {
 	Username string `json:"username" binding:"required"`

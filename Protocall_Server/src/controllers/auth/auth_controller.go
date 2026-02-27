@@ -1,16 +1,17 @@
-﻿package auth
+package auth
 
 import (
+	"errors"
+	"net/http"
+	"time"
+
 	"crimsomlabs.com/protocall_server/src/conn"
 	"crimsomlabs.com/protocall_server/src/models/users"
 	"crimsomlabs.com/protocall_server/src/services"
 	"crimsomlabs.com/protocall_server/src/shared/pojos"
-	"errors"
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
-	"net/http"
-	"time"
 )
 
 type AuthController struct {
@@ -23,9 +24,12 @@ func NewAuthController() *AuthController {
 func (ac *AuthController) Init(g *gin.RouterGroup) {
 	authGroup := g.Group("/auth")
 	authGroup.POST("/login", ac.Login)
-
+	authGroup.POST("/register", ac.Register)
 }
 
+// Login godoc
+// @Summary      Logs in a user
+// @Router 	 /auth/login [post]
 func (ac *AuthController) Login(c *gin.Context) {
 	var loginVM pojos.LoginViewModel
 	if err := c.ShouldBindJSON(&loginVM); err != nil {
@@ -61,6 +65,11 @@ func (ac *AuthController) Login(c *gin.Context) {
 	c.JSON(http.StatusOK, pojos.TokenObject{Token: token})
 }
 
+// Register godoc
+// @Summary     Register in a user
+// @Accept       json
+// @Param 		request body	src.shared.pojos.register_view_model.RegisterViewModel true "RegisterViewModel"
+// @Router 	 	/api/auth/register [post]
 func (ac *AuthController) Register(c *gin.Context) {
 	var registerVM pojos.RegisterViewModel
 	if err := c.ShouldBindJSON(&registerVM); err != nil {

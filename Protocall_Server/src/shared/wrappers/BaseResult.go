@@ -1,4 +1,4 @@
-﻿package wrappers
+package wrappers
 
 type BaseResult[T any] struct {
 	Success      bool   `json:"success"`

@@ -1,4 +1,4 @@
-﻿package calls
+package calls
 
 type CallParticipation struct {
 	ID     int64 `json:"id";gorm:"primaryKey;autoIncrement"`

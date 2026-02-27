@@ -1,12 +1,15 @@
-﻿package main
+package main
 
 import (
+	"database/sql"
+	"embed"
+	"log"
+	"os"
+
 	"crimsomlabs.com/protocall_server/src/conn"
 	"crimsomlabs.com/protocall_server/src/controllers"
 	"crimsomlabs.com/protocall_server/src/controllers/auth"
 	"crimsomlabs.com/protocall_server/src/services"
-	"database/sql"
-	"embed"
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
 	_ "github.com/lib/pq"
@@ -15,17 +18,16 @@ import (
 	ginSwagger "github.com/swaggo/gin-swagger"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
-	"log"
-	"os"
+
+	_ "crimsomlabs.com/protocall_server/docs"
 )
 
 //go:embed db/migrations/*.sql
 var embedMigrations embed.FS
 
-// HomeController @title         Home Controller
-// @version         1.0
-// @description     Home controller of the Protocall-API
-// @BasePath        /api
+// @title			Protocall-API
+// @version		1.0
+// @description	Testing Swagger APIs.
 func main() {
 
 	err := godotenv.Load()
@@ -68,7 +70,8 @@ func main() {
 
 	r := gin.Default()
 	setupControllers(r, "/api")
-	r.GET("api/swagger", ginSwagger.WrapHandler(swaggerFiles.Handler))
+
+	r.GET("api/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
 	//Start app
 	err = r.Run(os.Getenv("HOST") + ":" + os.Getenv("API_PORT"))
@@ -79,11 +82,14 @@ func main() {
 }
 
 func setupControllers(r *gin.Engine, root string) {
+
+	v1 := r.Group(root)
+
 	authController := auth.NewAuthController()
-	authController.Init(r.Group(root + "/auth"))
+	authController.Init(v1)
 
 	homeController := controllers.NewHomeController()
-	homeController.Init(r.Group(root + ""))
+	homeController.Init(v1)
 }
 
 func getConnString() string {
