@@ -40,7 +40,13 @@ func (s *JwtService) GenerateToken(user *users.User) (string, error) {
 
 func (s *JwtService) ValidateToken(tokenString string) (jwt.MapClaims, error) {
 	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
-		return s.secretKey, nil
+		// 1. Security Check: Ensure the algorithm is what you expect (HMAC)
+		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+		}
+
+		// 2. Convert string to []byte right here
+		return []byte(s.secretKey), nil
 	})
 
 	if err != nil {
@@ -49,7 +55,7 @@ func (s *JwtService) ValidateToken(tokenString string) (jwt.MapClaims, error) {
 
 	if claims, ok := token.Claims.(jwt.MapClaims); ok && token.Valid {
 		return claims, nil
-	} else {
-		return nil, fmt.Errorf("invalid token: %v", err)
 	}
+
+	return nil, fmt.Errorf("invalid token")
 }

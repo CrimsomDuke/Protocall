@@ -1,7 +1,10 @@
 package auth
 
 import (
+	"crimsomlabs.com/protocall_server/src/middlewares"
+	"crimsomlabs.com/protocall_server/src/viewmodels"
 	"errors"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -25,6 +28,7 @@ func (ac *AuthController) Init(g *gin.RouterGroup) {
 	authGroup := g.Group("/auth")
 	authGroup.POST("/login", ac.Login)
 	authGroup.POST("/register", ac.Register)
+	authGroup.GET("/me", ac.GetMe, middlewares.AuthMiddleware())
 }
 
 // Login godoc
@@ -115,4 +119,31 @@ func (ac *AuthController) Register(c *gin.Context) {
 
 	c.JSON(http.StatusOK, pojos.TokenObject{Token: token})
 
+}
+
+func (ac *AuthController) GetMe(c *gin.Context) {
+	token := c.Request.Header.Get("Authorization")
+	token = token[len("Bearer "):]
+
+	fmt.Println(token)
+
+	claims, err := services.JwtServiceInstance.ValidateToken(token)
+	if err != nil {
+		fmt.Println(err)
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+		return
+	}
+
+	userId := claims["user_id"].(float64) // JWT claims are typically float64
+	userID := int64(userId)
+
+	var user users.User
+	if err := conn.DbInstance.First(&user, userID).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to retrieve user"})
+		return
+	}
+
+	var userVm = viewmodels.NewUserViewModel(&user)
+
+	c.JSON(http.StatusOK, userVm)
 }
