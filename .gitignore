@@ -1,0 +1,11 @@
+// git ignore for maui project: Protocal_client/
+*/obj/*
+*/bin/*
+*.suo
+*/.vs/*
+*.vscode/*
+*.vs/*
+
+bin/
+gen/
+*.exe
