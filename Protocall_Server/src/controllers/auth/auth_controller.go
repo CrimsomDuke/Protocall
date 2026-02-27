@@ -1,0 +1,109 @@
+﻿package auth
+
+import (
+	"crimsomlabs.com/protocall_server/src/conn"
+	"crimsomlabs.com/protocall_server/src/models/users"
+	"crimsomlabs.com/protocall_server/src/services"
+	"crimsomlabs.com/protocall_server/src/shared/pojos"
+	"errors"
+	"github.com/gin-gonic/gin"
+	"golang.org/x/crypto/bcrypt"
+	"gorm.io/gorm"
+	"net/http"
+	"time"
+)
+
+type AuthController struct {
+}
+
+func NewAuthController() *AuthController {
+	return &AuthController{}
+}
+
+func (ac *AuthController) Init(g *gin.RouterGroup) {
+	authGroup := g.Group("/auth")
+	authGroup.POST("/login", ac.Login)
+
+}
+
+func (ac *AuthController) Login(c *gin.Context) {
+	var loginVM pojos.LoginViewModel
+	if err := c.ShouldBindJSON(&loginVM); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	var user users.User
+
+	result := conn.DbInstance.Where("username = ?", loginVM.Username).First(&user)
+
+	if result.Error != nil {
+		if errors.Is(result.Error, gorm.ErrRecordNotFound) {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid credentials"})
+		} else {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Database error"})
+		}
+		return
+	}
+
+	// Bcrypt check stays the same
+	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(loginVM.Password)); err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid credentials"})
+		return
+	}
+
+	token, err := services.JwtServiceInstance.GenerateToken(&user)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to generate token"})
+		return
+	}
+
+	c.JSON(http.StatusOK, pojos.TokenObject{Token: token})
+}
+
+func (ac *AuthController) Register(c *gin.Context) {
+	var registerVM pojos.RegisterViewModel
+	if err := c.ShouldBindJSON(&registerVM); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(registerVM.Password), bcrypt.DefaultCost)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to hash password"})
+		return
+	}
+
+	var existingUser users.User
+	err = conn.DbInstance.
+		Where("username = ? OR Email = ?", registerVM.Username, registerVM.Email).
+		First(&existingUser).Error
+
+	if err == nil && existingUser.ID != 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Username or email already exists"})
+		return
+	}
+
+	user := users.User{
+		Username:     registerVM.Username,
+		Email:        registerVM.Email,
+		PasswordHash: string(hashedPassword),
+		Firstname:    registerVM.FistName,
+		Lastname:     registerVM.LastName,
+		CreatedAt:    time.Now(),
+	}
+
+	if err := conn.DbInstance.Create(&user).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create user"})
+		return
+	}
+
+	token, err := services.JwtServiceInstance.GenerateToken(&user)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to generate token"})
+		return
+	}
+
+	c.JSON(http.StatusOK, pojos.TokenObject{Token: token})
+
+}
