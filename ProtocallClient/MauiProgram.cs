@@ -20,7 +20,7 @@ namespace ProtocallClient
 
             //handling custom authentication state provider (jwt token management)
             builder.Services.AddAuthorizationCore();
-            builder.Services.AddScoped<AuthenticationStateProvider, CustomAuthStateProvider>();
+            builder.Services.AddSingleton<AuthenticationStateProvider, CustomAuthStateProvider>();
 
             builder.Services.AddLocalization();
             builder.Services.AddMauiBlazorWebView();
