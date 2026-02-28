@@ -24,8 +24,8 @@ func (u *UserController) Init(g *gin.RouterGroup) {
 	userGroup.GET("/me/contacts", u.GetMyContacts, middlewares.AuthMiddleware())
 	userGroup.POST("/me/contacts", u.CreateFriendship, middlewares.AuthMiddleware())
 	userGroup.DELETE("/me/contacts/:id", u.DeleteFriendship, middlewares.AuthMiddleware())
-	userGroup.GET("/friendships/:id", u.GetFriendshipById)
-	userGroup.GET("/:id", u.GetById)
+	userGroup.GET("/friendships/:id", u.GetFriendshipById, middlewares.AuthMiddleware())
+	userGroup.GET("/:id", u.GetById, middlewares.AuthMiddleware())
 }
 
 func (u *UserController) GetMyContacts(c *gin.Context) {

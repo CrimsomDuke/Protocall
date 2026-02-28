@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crimsomlabs.com/protocall_server/src/controllers/calls"
 	"crimsomlabs.com/protocall_server/src/controllers/users"
 	"database/sql"
 	"embed"
@@ -95,6 +96,9 @@ func setupControllers(r *gin.Engine, root string) {
 
 	userController := users.NewUserController()
 	userController.Init(v1)
+
+	callController := calls.NewCallController()
+	callController.Init(v1)
 }
 
 func getConnString() string {
