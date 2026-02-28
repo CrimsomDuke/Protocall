@@ -1,5 +1,7 @@
 ﻿using ProtocallClient.DTOs.Auth;
+using ProtocallClient.DTOs.Responses;
 using ProtocallClient.DTOs.Users;
+using ProtocallClient.DTOs.Wrappers;
 using ProtocallClient.Services.Utils;
 using System;
 using System.Collections.Generic;
@@ -10,34 +12,41 @@ namespace ProtocallClient.Services.Repositories
 {
     public class AuthRepository
     {
+        private readonly AppConstants _appConstants;
         private readonly AppState _appState;
         private readonly HttpClient _httpClient;
 
-        public AuthRepository(AppState appState, HttpClient httpClient)
+        public AuthRepository(AppState appState, HttpClient httpClient, AppConstants appConstants)
         {
             _appState = appState;
             _httpClient = httpClient;
-            _httpClient.BaseAddress = new Uri(AppConstants.API_URL);
+            _appConstants = appConstants;
+
+            _httpClient.BaseAddress = new Uri(_appConstants.API_URL);
         }
 
-        public async Task<UserDTO> Login(LoginDTO loginDTO)
+        public async Task<BaseResult<UserDTO>> Login(LoginDTO loginDTO)
         {
+
             var response = await _httpClient.PostAsJsonAsync(Endpoints.Login, loginDTO);
 
-            if(response.IsSuccessStatusCode)
+            var authData = await response.Content.ReadFromJsonAsync<AuthResponse>();
+            var token = authData?.Token;
+
+            if (!string.IsNullOrEmpty(token))
             {
-                var token = await response.Content.ReadAsStringAsync();
                 _appState.Token = token;
-                if(!string.IsNullOrEmpty(token))
-                {
-                    return await GetMe(token);
-                }
+                // Persistence: Save it so the Guard finds it on next app start
+                await SecureStorage.Default.SetAsync("jwt_token", token);
+                _appState.Token = token;
+
+                return await GetMe(token);
             }
             var error = await response.Content.ReadAsStringAsync();
-            throw new Exception($"Login failed: {error}");
+            return BaseResult<UserDTO>.Failure($"Login failed: {error}", response.StatusCode);
         }
 
-        public async Task<UserDTO> Register(RegisterDTO registerDTO)
+        public async Task<BaseResult<UserDTO>> Register(RegisterDTO registerDTO)
         {
             var response = await _httpClient.PostAsJsonAsync(Endpoints.Register, registerDTO);
             if(response.IsSuccessStatusCode)
@@ -50,10 +59,10 @@ namespace ProtocallClient.Services.Repositories
                 }
             }
             var error = await response.Content.ReadAsStringAsync();
-            throw new Exception($"Registration failed: {error}");
+            return BaseResult<UserDTO>.Failure($"Registration failed: {error}", response.StatusCode);
         }
 
-        public async Task<UserDTO> GetMe(string token)
+        public async Task<BaseResult<UserDTO>> GetMe(string token)
         {
             var request = new HttpRequestMessage(HttpMethod.Get, Endpoints.GetMe);
             request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
@@ -63,12 +72,16 @@ namespace ProtocallClient.Services.Repositories
             if(response.IsSuccessStatusCode)
             {
                 UserDTO user = await response.Content.ReadFromJsonAsync<UserDTO>();
-                return user;
+                return BaseResult<UserDTO>.Success(user, response.StatusCode);
             }
 
-            var error = await response.Content.ReadAsStringAsync();
-            throw new Exception(error);
+            var errorResponse = await response.Content.ReadFromJsonAsync<ErrorResponse>();
+            return BaseResult<UserDTO>.Failure(errorResponse?.Error ?? "Failed to fetch user data", response.StatusCode);
         }
 
+        private class AuthResponse
+        {
+            public string Token { get; set; }
+        }
     }
 }

@@ -90,4 +90,8 @@
       </EmbeddedResource>
     </ItemGroup>
 
+    <ItemGroup>
+      <Folder Include="Components\Utils\Functions\" />
+    </ItemGroup>
+
 </Project>

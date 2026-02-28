@@ -1,13 +1,17 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.Logging;
 using MudBlazor.Services;
+using ProtocallClient.Providers;
 using ProtocallClient.Services;
 using ProtocallClient.Services.Utils;
-using Microsoft.AspNetCore.Components.Authorization;
-using ProtocallClient.Providers;
+using System.Runtime.Versioning;
 namespace ProtocallClient
 {
     public static class MauiProgram
     {
+        [SupportedOSPlatform("android")]
+        [SupportedOSPlatform("ios")]
+        [SupportedOSPlatform("windows10.0.19041.0")]
         public static MauiApp CreateMauiApp()
         {
             var builder = MauiApp.CreateBuilder();

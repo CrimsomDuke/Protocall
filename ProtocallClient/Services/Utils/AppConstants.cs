@@ -6,10 +6,14 @@ namespace ProtocallClient.Services.Utils
 {
     public class AppConstants
     {
-        public const string API_URL = "https://localhost:5000/api/";
+        public string API_URL = "http://localhost:5000/api/";
 
         public AppConstants()
         {
+            if(DeviceInfo.Platform == DevicePlatform.Android)
+            {
+                API_URL = "http://10.0.2.2:5000";
+            }
         }
     }
 

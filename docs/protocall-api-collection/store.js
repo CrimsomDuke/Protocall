@@ -1,0 +1,2 @@
+
+let TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ1c2VybmFtZSI6ImFkbWluIn0.7JY5saEMKTXnpKUXItP2nPOy_5wdfylomhvg8BoZFz8";

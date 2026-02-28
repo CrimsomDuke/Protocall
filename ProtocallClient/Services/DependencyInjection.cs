@@ -15,6 +15,9 @@ namespace ProtocallClient.Services
             services.AddSingleton<AppConstants>();
             services.AddSingleton<Endpoints>();
 
+            //Http Client
+            services.AddScoped<HttpClient>();
+
             //repositories
             services.AddScoped<AuthRepository>();
         }
