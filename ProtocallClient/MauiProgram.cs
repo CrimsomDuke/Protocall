@@ -1,5 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using MudBlazor.Services;
+using ProtocallClient.Services;
+using ProtocallClient.Services.Utils;
 namespace ProtocallClient
 {
     public static class MauiProgram
@@ -19,6 +21,8 @@ namespace ProtocallClient
             builder.Services.AddMauiBlazorWebView();
 
             builder.Services.AddMudServices();
+
+            builder.Services.AddServices();
 
 #if DEBUG
     		builder.Services.AddBlazorWebViewDeveloperTools();
