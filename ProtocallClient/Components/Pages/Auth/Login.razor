@@ -1,0 +1,17 @@
+﻿@using Microsoft.Extensions.Localization
+@using ProtocallClient.DTOs.Auth;
+@using ProtocallClient.Resources.Localizer
+
+@inject IStringLocalizer<AppResources> Localizer;
+
+@page "/auth/login";
+
+@code {
+    public LoginDTO Model = new LoginDTO();
+
+}
+<MudContainer>
+    <h1>Login page</h1>
+    <MudTextField @bind-Value="Model.Username" Label="@Localizer["UsernameLbl"]"></MudTextField>
+    <MudTextField @bind-Value="Model.Password" Label="@Localizer["PasswordLbl"]"></MudTextField>
+</MudContainer>
