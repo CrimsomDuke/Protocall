@@ -5,6 +5,7 @@
 @inject IStringLocalizer<AppResources> Localizer;
 
 @page "/auth/login";
+@layout AuthLayout;
 
 @code {
     public LoginDTO Model = new LoginDTO();

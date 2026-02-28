@@ -2,6 +2,8 @@
 using MudBlazor.Services;
 using ProtocallClient.Services;
 using ProtocallClient.Services.Utils;
+using Microsoft.AspNetCore.Components.Authorization;
+using ProtocallClient.Providers;
 namespace ProtocallClient
 {
     public static class MauiProgram
@@ -16,10 +18,12 @@ namespace ProtocallClient
                     fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
                 });
 
+            //handling custom authentication state provider (jwt token management)
+            builder.Services.AddAuthorizationCore();
+            builder.Services.AddScoped<AuthenticationStateProvider, CustomAuthStateProvider>();
+
             builder.Services.AddLocalization();
-
             builder.Services.AddMauiBlazorWebView();
-
             builder.Services.AddMudServices();
 
             builder.Services.AddServices();
