@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crimsomlabs.com/protocall_server/src/controllers/users"
 	"database/sql"
 	"embed"
 	"log"
@@ -65,6 +66,7 @@ func main() {
 
 	//Start services
 	services.InitJwtService(os.Getenv("JWT_SECRET"))
+	services.InitUserServiceInstance()
 
 	//Set controllers
 
@@ -90,6 +92,9 @@ func setupControllers(r *gin.Engine, root string) {
 
 	homeController := controllers.NewHomeController()
 	homeController.Init(v1)
+
+	userController := users.NewUserController()
+	userController.Init(v1)
 }
 
 func getConnString() string {
