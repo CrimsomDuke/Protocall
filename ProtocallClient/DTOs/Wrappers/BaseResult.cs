@@ -10,7 +10,7 @@ namespace ProtocallClient.DTOs.Wrappers
         public T? Value { get; set; }
         public string ErrorMessage { get; set; } = string.Empty;
         public HttpStatusCode StatusCode { get; set; }
-        public bool HasError { get { return ErrorMessage == string.Empty; } }
+        public bool HasError { get { return !string.IsNullOrEmpty(ErrorMessage); } }
                 
         public BaseResult(T? value, string errorMessage, HttpStatusCode statusCode)
         {

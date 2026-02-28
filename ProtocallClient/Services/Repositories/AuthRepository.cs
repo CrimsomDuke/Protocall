@@ -5,6 +5,7 @@ using ProtocallClient.DTOs.Wrappers;
 using ProtocallClient.Services.Utils;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Net.Http.Json;
 using System.Text;
 
@@ -27,56 +28,82 @@ namespace ProtocallClient.Services.Repositories
 
         public async Task<BaseResult<UserDTO>> Login(LoginDTO loginDTO)
         {
-
-            var response = await _httpClient.PostAsJsonAsync(Endpoints.Login, loginDTO);
-
-            var authData = await response.Content.ReadFromJsonAsync<AuthResponse>();
-            var token = authData?.Token;
-
-            if (!string.IsNullOrEmpty(token))
+            try
             {
-                _appState.Token = token;
-                // Persistence: Save it so the Guard finds it on next app start
-                await SecureStorage.Default.SetAsync("jwt_token", token);
-                _appState.Token = token;
+                var response = await _httpClient.PostAsJsonAsync(Endpoints.Login, loginDTO);
 
-                return await GetMe(token);
+                if (response.IsSuccessStatusCode)
+                {
+                    var authData = await response.Content.ReadFromJsonAsync<AuthResponse>();
+                    var token = authData?.Token;
+
+                    if (!string.IsNullOrEmpty(token))
+                    {
+                        await SecureStorage.Default.SetAsync("jwt_token", token);
+                        _appState.Token = token;
+                        return await GetMe(token);
+                    }
+                    return BaseResult<UserDTO>.Failure("Token was empty", response.StatusCode);
+                }
+                else
+                {
+                    var error = await response.Content.ReadFromJsonAsync<ErrorResponse>();
+                    return BaseResult<UserDTO>.Failure(error?.Error ?? "Login failed", response.StatusCode);
+                }
             }
-            var error = await response.Content.ReadAsStringAsync();
-            return BaseResult<UserDTO>.Failure($"Login failed: {error}", response.StatusCode);
+            catch (Exception ex)
+            {
+                return BaseResult<UserDTO>.Failure($"An error occurred during login: {ex.Message}", System.Net.HttpStatusCode.InternalServerError);
+            }
         }
 
         public async Task<BaseResult<UserDTO>> Register(RegisterDTO registerDTO)
         {
-            var response = await _httpClient.PostAsJsonAsync(Endpoints.Register, registerDTO);
-            if(response.IsSuccessStatusCode)
+            try
             {
-                var token = await response.Content.ReadAsStringAsync();
-                _appState.Token = token;
-                if(!string.IsNullOrEmpty(token))
+                var response = await _httpClient.PostAsJsonAsync(Endpoints.Register, registerDTO);
+                if (response.IsSuccessStatusCode)
                 {
-                    return await GetMe(token);
+                    var token = await response.Content.ReadFromJsonAsync<AuthResponse>();
+                    _appState.Token = token.Token;
+                    if (!string.IsNullOrEmpty(token.Token))
+                    {
+                        return await GetMe(token.Token);
+                    }
                 }
+                var error = await response.Content.ReadFromJsonAsync<ErrorResponse>();
+                return BaseResult<UserDTO>.Failure($"Registration failed: {error}", response.StatusCode);
             }
-            var error = await response.Content.ReadAsStringAsync();
-            return BaseResult<UserDTO>.Failure($"Registration failed: {error}", response.StatusCode);
+            catch(Exception ex)
+            {
+                return BaseResult<UserDTO>.Failure($"An error occurred during registration: {ex.Message}", System.Net.HttpStatusCode.InternalServerError);
+            }
         }
 
         public async Task<BaseResult<UserDTO>> GetMe(string token)
         {
-            var request = new HttpRequestMessage(HttpMethod.Get, Endpoints.GetMe);
-            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
-
-            var response = await _httpClient.SendAsync(request);
-
-            if(response.IsSuccessStatusCode)
+            try
             {
-                UserDTO user = await response.Content.ReadFromJsonAsync<UserDTO>();
-                return BaseResult<UserDTO>.Success(user, response.StatusCode);
-            }
+                var request = new HttpRequestMessage(HttpMethod.Get, Endpoints.GetMe);
+                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
 
-            var errorResponse = await response.Content.ReadFromJsonAsync<ErrorResponse>();
-            return BaseResult<UserDTO>.Failure(errorResponse?.Error ?? "Failed to fetch user data", response.StatusCode);
+                var response = await _httpClient.SendAsync(request);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    UserDTO user = await response.Content.ReadFromJsonAsync<UserDTO>();
+                    return BaseResult<UserDTO>.Success(user, response.StatusCode);
+                }
+
+                var errorResponse = await response.Content.ReadFromJsonAsync<ErrorResponse>();
+                return BaseResult<UserDTO>.Failure(errorResponse?.Error ?? "Failed to fetch user data", response.StatusCode);
+
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error in GetMe: {ex.Message}");
+                return BaseResult<UserDTO>.Failure("An error occurred while fetching user data.", System.Net.HttpStatusCode.InternalServerError);
+            }
         }
 
         private class AuthResponse

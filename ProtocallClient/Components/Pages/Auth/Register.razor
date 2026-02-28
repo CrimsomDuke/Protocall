@@ -1,0 +1,118 @@
+﻿@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.Extensions.Localization
+@using ProtocallClient.Components.Shared
+@using ProtocallClient.DTOs.Auth
+@using ProtocallClient.DTOs.Users
+@using ProtocallClient.DTOs.Wrappers
+@using ProtocallClient.Providers
+@using ProtocallClient.Resources.Localizer
+@using ProtocallClient.Services.Repositories
+
+
+@inject IStringLocalizer<AppResources> Localizer;
+@inject AuthenticationStateProvider AuthProvider
+@inject AuthRepository AuthRepo;
+@inject ISnackbar Snackbar;
+@inject NavigationManager Navigation;
+
+@page "/auth/register";
+@layout AuthLayout;
+
+
+@code {
+    MudForm _form;
+    bool _success;
+
+    bool _isLoading = false;
+
+    public RegisterDTO Model = new RegisterDTO();
+
+    public async Task HandleRegister()
+    {
+        await _form.Validate();
+
+        if (!_form.IsValid)
+        {
+            Snackbar.Add(Localizer["FormInvalidMsg"], Severity.Warning);
+            return;
+        }
+
+        _isLoading = true;
+        BaseResult<UserDTO> result = await AuthRepo.Register(Model);
+        _isLoading = false;
+
+        if (!result.HasError)
+        {
+            var customProvider = (CustomAuthStateProvider)AuthProvider;
+            customProvider.NotifyUserAuthentication();
+            Snackbar.Add(Localizer["RegisterSuccessMsg"], Severity.Success);
+            Navigation.NavigateTo("/");
+        }
+        else
+        {
+            Snackbar.Add($"{Localizer["RegisterFailedMsg"]}: {result.ErrorMessage}", Severity.Error);
+            Console.WriteLine("Registration failed");
+        }
+    }
+
+}
+
+<LoadingOverlay IsLoading="_isLoading" LoadingText="@Localizer["RegisteringLbl"]" />
+
+<MudContainer Class="container align-content-center justify-content-center h-100">
+    <MudForm @ref="_form" @bind-IsValid="_success">
+        <MudStack Spacing="4">
+            <MudText Typo="Typo.h4" Align="Align.Center">@Localizer["RegisterTitleLbl"]</MudText>
+
+            <MudTextField @bind-Value="Model.Username"
+                          T="string"
+                          Immediate="true"
+                          Label="@Localizer["UsernameLbl"]" Variant="Variant.Outlined"
+                          Required="true"
+                          RequiredError="@Localizer["UsernameRequiredLbl"]" />
+
+            <MudTextField @bind-Value="Model.Email"
+                          T="string"
+                          For="@(() => Model.Email)"
+                          Immediate="true"
+                          Label="@Localizer["EmailLbl"]" Variant="Variant.Outlined"
+                          Required="true"
+                          RequiredError="@Localizer["EmailRequiredLbl"]" />
+
+            <MudTextField @bind-Value="Model.FirstName"
+                          T="string"
+                          Immediate="true"
+                          Label="@Localizer["FirstNameLbl"]" Variant="Variant.Outlined"
+                          Required="true"
+                          RequiredError="@Localizer["FirstNameRequiredLbl"]" />
+
+            <MudTextField @bind-Value="Model.LastName"
+                          Immediate="true"
+                          Label="@Localizer["LastNameLbl"]" Variant="Variant.Outlined"
+                          Required="true"
+                          RequiredError="@Localizer["LastNameRequiredLbl"]" />
+
+            <MudTextField @bind-Value="Model.Password"
+                          Immediate="true"
+                          Label="@Localizer["PasswordLbl"]"
+                          Variant="Variant.Outlined"
+                          InputType="InputType.Password"
+                          Required="true"
+                          RequiredError="@Localizer["PasswordRequiredLbl"]" />
+
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" 
+                Size="Size.Large"
+                OnClick="HandleRegister">
+                @Localizer["RegisterBtn"]
+            </MudButton>
+            
+            <MudDivider Class="my-2" />
+
+            <MudStack Row="true" Justify="Justify.Center" AlignItems="AlignItems.Center">
+                <MudText Typo="Typo.body2">@Localizer["AlreadyAccountLbl"]</MudText>
+                <MudLink href="/auth/login" Color="Color.Secondary">@Localizer["LoginBtn"]</MudLink>
+            </MudStack>
+        </MudStack>
+    </MudForm>
+</MudContainer>
+
