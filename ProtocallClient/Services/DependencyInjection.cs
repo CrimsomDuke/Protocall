@@ -15,11 +15,21 @@ namespace ProtocallClient.Services
             services.AddSingleton<AppConstants>();
             services.AddSingleton<Endpoints>();
 
-            //Http Client
-            services.AddScoped<HttpClient>();
+            services.AddScoped(sp =>
+            {
+                var client = new HttpClient();
+
+                var appConstants = new AppConstants();
+
+                client.BaseAddress = new Uri(appConstants.API_URL);
+                client.Timeout = TimeSpan.FromSeconds(20);
+
+                return client;
+            });
 
             //repositories
             services.AddScoped<AuthRepository>();
+            services.AddScoped<UserRepository>();
         }
     }
 }

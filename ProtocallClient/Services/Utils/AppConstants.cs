@@ -7,6 +7,7 @@ namespace ProtocallClient.Services.Utils
     public class AppConstants
     {
         public string API_URL = "http://localhost:5000/api/";
+        public string JWT_TOKEN_LABEL_ = "jwt_token";
 
         public AppConstants()
         {

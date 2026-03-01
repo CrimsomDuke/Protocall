@@ -1,0 +1,24 @@
+info:
+  name: add friend
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{BASE_URL}}/users/me/contacts"
+  headers:
+    - name: Authorization
+      value: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ1c2VybmFtZSI6ImFkbWluIn0.yaJeV41wMc76svUwbALfLQqFH0FwVkVUr4Uj2bvFsyU
+  body:
+    type: json
+    data: |-
+      {
+        "email" : "test1@gmail.com"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

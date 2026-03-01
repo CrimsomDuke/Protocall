@@ -1,15 +1,17 @@
 ﻿package users
 
 import (
+	"log"
+	"net/http"
+	"strconv"
+
 	"crimsomlabs.com/protocall_server/src/conn"
 	"crimsomlabs.com/protocall_server/src/middlewares"
 	"crimsomlabs.com/protocall_server/src/models/users"
 	"crimsomlabs.com/protocall_server/src/services"
 	"crimsomlabs.com/protocall_server/src/shared/wrappers"
+	"crimsomlabs.com/protocall_server/src/viewmodels"
 	"github.com/gin-gonic/gin"
-	"log"
-	"net/http"
-	"strconv"
 )
 
 type UserController struct {
@@ -29,7 +31,7 @@ func (u *UserController) Init(g *gin.RouterGroup) {
 }
 
 func (u *UserController) GetMyContacts(c *gin.Context) {
-	var pagedResult = wrappers.PagedResult[users.Friendship]{}
+	var pagedResult = wrappers.PagedResult[viewmodels.UserViewModel]{}
 	token := c.Request.Header.Get("Authorization")
 	token = token[len("Bearer "):]
 
@@ -75,11 +77,25 @@ func (u *UserController) GetMyContacts(c *gin.Context) {
 		conn.DbInstance.Model(&users.User{}).Where("id = ?", friendships[i].UserID).First(&friendships[i].User)
 	}
 
+	var friendsVmList []viewmodels.UserViewModel
+	for _, friendship := range friendships {
+		var friend users.User
+		if friendship.Friend.ID != 0 && friendship.Friend.ID != user.ID {
+			friend = friendship.Friend
+		}
+		if friendship.User.ID != 0 && friendship.User.ID != user.ID {
+			friend = friendship.User
+		}
+		friendsVmList = append(friendsVmList, *viewmodels.NewUserViewModel(&friend))
+	}
+
 	pagedResult.Success = true
-	pagedResult.Items = friendships
+	pagedResult.Items = friendsVmList
 	pagedResult.TotalItems = int32(totalItems)
 	pagedResult.CurrentPage = int32(page)
+	pagedResult.PageSize = int32(limit)
 	pagedResult.TotalPages = int32((totalItems + limit - 1) / limit)
+	pagedResult.ErrorMessage = ""
 
 	c.JSON(http.StatusOK, pagedResult)
 }

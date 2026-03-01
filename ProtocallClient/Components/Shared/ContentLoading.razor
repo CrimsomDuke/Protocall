@@ -1,0 +1,22 @@
+﻿
+@code {
+
+    [Parameter]
+    public bool IsLoading { get; set; }
+
+    [Parameter]
+    public string LoadingText { get; set; } = "Loading...";
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}
+
+@if (IsLoading)
+{
+    <MudContainer>
+        <MudStack Row="true">
+            <MudProgressCircular Indeterminate="true" Size="Size.Small" Color="Color.Primary" />
+            <MudText>@LoadingText</MudText>
+        </MudStack>
+    </MudContainer>
+}

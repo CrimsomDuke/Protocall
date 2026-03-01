@@ -22,8 +22,6 @@ namespace ProtocallClient.Services.Repositories
             _appState = appState;
             _httpClient = httpClient;
             _appConstants = appConstants;
-
-            _httpClient.BaseAddress = new Uri(_appConstants.API_URL);
         }
 
         public async Task<BaseResult<UserDTO>> Login(LoginDTO loginDTO)
@@ -39,7 +37,7 @@ namespace ProtocallClient.Services.Repositories
 
                     if (!string.IsNullOrEmpty(token))
                     {
-                        await SecureStorage.Default.SetAsync("jwt_token", token);
+                        await SecureStorage.Default.SetAsync(_appConstants.JWT_TOKEN_LABEL_, token);
                         _appState.Token = token;
                         return await GetMe(token);
                     }
@@ -66,6 +64,9 @@ namespace ProtocallClient.Services.Repositories
                 {
                     var token = await response.Content.ReadFromJsonAsync<AuthResponse>();
                     _appState.Token = token.Token;
+                    var authData = await response.Content.ReadFromJsonAsync<AuthResponse>();
+                    await SecureStorage.Default.SetAsync(_appConstants.JWT_TOKEN_LABEL_, token.Token);
+
                     if (!string.IsNullOrEmpty(token.Token))
                     {
                         return await GetMe(token.Token);

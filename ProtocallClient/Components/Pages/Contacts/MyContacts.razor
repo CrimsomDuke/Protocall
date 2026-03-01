@@ -1,19 +1,104 @@
 ﻿
 @using Microsoft.Extensions.Localization
+@using ProtocallClient.Components.Shared
+@using ProtocallClient.DTOs.Users
+@using ProtocallClient.DTOs.Wrappers
 @using ProtocallClient.Resources.Localizer
+@using ProtocallClient.Services.Repositories
+@using ProtocallClient.Services.Utils
 
 @inject IStringLocalizer<AppResources> Localizer;
+@inject ISnackbar SnackbarProvider;
+@inject AppConstants Constants;
+@inject AppState AppState;
+@inject UserRepository UserRepo;
 
 @page "/my-contacts"
-
-<h3>@Localizer["MyContactsLbl"]</h3>
-
 @code {
+
+    private bool _isLoading = false;
+    public PagedResult<UserDTO> Model = new PagedResult<UserDTO>();
+
+    private bool _displayAddFriendModal = false;
+    public string EmailToAdd { get; set; } = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _isLoading = true;
+        Model = await UserRepo.GetMyContacts();
+        _isLoading = false;
+
+        StateHasChanged();
+    }
+
+    public async Task AddFriend()
+    {
+        if (string.IsNullOrEmpty(EmailToAdd) || !EmailToAdd.Contains("@"))
+        {
+            _displayAddFriendModal = false;
+            return;
+        }
+        BaseResult<FriendshipDTO> result = await UserRepo.AddFriend(EmailToAdd);
+        if(!result.HasError)
+        {
+            SnackbarProvider.Add(Localizer["FriendRequestSentMsg"], Severity.Success);
+        }
+        else
+        {
+            SnackbarProvider.Add($"{Localizer["FriendRequestFailedMsg"]}: {result.ErrorMessage}", Severity.Error);
+        }
+        _displayAddFriendModal = false;
+        StateHasChanged();
+    }
 
 }
 
-<div>
-    <ul>
-        <li>Robert Poisson</li>
-    </ul>
-</div>
+
+<MudContainer>
+    <h1>@Localizer["MyContactsLbl"]</h1>
+
+    <MudContainer Class="d-flex justify-content-end align-content-end m-3 w-100">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary"
+            OnClick="(() => _displayAddFriendModal = true)">
+            Add a Friend
+        </MudButton>
+    </MudContainer>
+
+    @if (Model != null && !Model.HasError)
+    {
+        <MudGrid>
+            @foreach (var contact in Model.Items)
+            {
+                <MudItem xs="12" sm="6" md="4" lg="3">
+                    <MudCard>
+                        <MudCardHeader>
+                            <MudIcon Icon="@Icons.Material.Filled.AccountCircle" Size="Size.Small" />
+                            <MudText>@contact.Username</MudText>
+                        </MudCardHeader>
+                        <MudCardContent>
+                            <MudText>@contact.Email</MudText>
+                        </MudCardContent>
+                    </MudCard>
+                </MudItem>
+            }
+        </MudGrid>
+    }
+
+    @if (Model != null && Model.HasError)
+    {
+        <MudText>@Localizer["ErrorLbl"] @Model.ErrorMessage</MudText>
+    }
+    <ContentLoading IsLoading="_isLoading" LoadingText="@Localizer["LoadingContactsLbl"]" />
+</MudContainer>
+
+<MudDialog Visible="@_displayAddFriendModal" OnBackdropClick="(() => _displayAddFriendModal = false)">
+    <DialogContent>
+        <MudTextField T="string" Label="User's Email" @bind-Value="EmailToAdd"
+            Variant="Variant.Outlined" FullWidth="true" 
+        />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="(() => _displayAddFriendModal = false)">Cancel</MudButton>
+        <MudButton OnClick="AddFriend" Color="Color.Primary">@Localizer["AddFriendLbl"]</MudButton>
+    </DialogActions>
+</MudDialog>

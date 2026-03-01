@@ -2,12 +2,14 @@
 using System.Collections.Generic;
 using System.Net;
 using System.Text;
+using System.Text.Json.Serialization;
 
 namespace ProtocallClient.DTOs.Wrappers
 {
     public class BaseResult<T>
     {
         public T? Value { get; set; }
+        [JsonPropertyName("error_message")]
         public string ErrorMessage { get; set; } = string.Empty;
         public HttpStatusCode StatusCode { get; set; }
         public bool HasError { get { return !string.IsNullOrEmpty(ErrorMessage); } }
