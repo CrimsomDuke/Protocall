@@ -1,14 +1,16 @@
 ﻿package calls
 
 import (
+	"fmt"
+	"net/http"
+	"time"
+
 	"crimsomlabs.com/protocall_server/src/conn"
 	"crimsomlabs.com/protocall_server/src/middlewares"
 	"crimsomlabs.com/protocall_server/src/models/calls"
+	"crimsomlabs.com/protocall_server/src/shared/wrappers"
 	"crimsomlabs.com/protocall_server/src/viewmodels"
-	"fmt"
 	"github.com/gin-gonic/gin"
-	"net/http"
-	"time"
 )
 
 type CallController struct {
@@ -26,9 +28,13 @@ func (cc *CallController) Init(g *gin.RouterGroup) {
 
 // StartCall creates a new call and its participations
 func (cc *CallController) StartCall(c *gin.Context) {
+	var baseResult wrappers.BaseResult[calls.Call]
+
 	var startCallVM viewmodels.StartCallViewModel
 	if err := c.ShouldBindJSON(&startCallVM); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request payload"})
+		baseResult.ErrorMessage = err.Error()
+		baseResult.Success = false
+		c.JSON(http.StatusBadRequest, baseResult)
 		return
 	}
 
@@ -37,10 +43,13 @@ func (cc *CallController) StartCall(c *gin.Context) {
 		StartedAt: time.Now(),
 	}
 	if err := conn.DbInstance.Create(&call).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create call"})
+		baseResult.ErrorMessage = err.Error()
+		baseResult.Success = false
+		c.JSON(http.StatusInternalServerError, baseResult)
 		return
 	}
 
+	var callParticipations []calls.CallParticipation
 	// Create CallParticipation objects
 	for _, userID := range startCallVM.CallMembersIDs {
 		callParticipation := calls.CallParticipation{
@@ -49,29 +58,46 @@ func (cc *CallController) StartCall(c *gin.Context) {
 		}
 		if err := conn.DbInstance.Create(&callParticipation).Error; err != nil {
 			fmt.Println(err.Error())
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create call participation"})
+			baseResult.ErrorMessage = err.Error()
+			baseResult.Success = false
+			c.JSON(http.StatusInternalServerError, baseResult)
 			return
 		}
+		callParticipations = append(callParticipations, callParticipation)
 	}
 
-	c.JSON(http.StatusCreated, gin.H{"message": "Call started successfully", "call_id": call.ID})
+	call.CallParticipations = callParticipations
+
+	baseResult.Success = true
+	baseResult.Result = call
+
+	c.JSON(http.StatusCreated, baseResult)
 }
 
 // EndCall updates the call by setting the end date
 func (cc *CallController) EndCall(c *gin.Context) {
+	var baseResult wrappers.BaseResult[calls.Call]
+
 	var endCallVM viewmodels.EndCallViewModel
 	if err := c.ShouldBindJSON(&endCallVM); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request payload"})
+		baseResult.ErrorMessage = err.Error()
+		baseResult.Success = false
+		c.JSON(http.StatusBadRequest, baseResult)
 		return
 	}
 
 	// Update the Call object
-	if err := conn.DbInstance.Model(&calls.Call{}).
+	var call calls.Call
+	if err := conn.DbInstance.Model(&call).
 		Where("id = ?", endCallVM.CallId).
 		Update("ended_at", time.Now()).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to end call"})
+		baseResult.ErrorMessage = err.Error()
+		baseResult.Success = false
+		c.JSON(http.StatusInternalServerError, baseResult)
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "Call ended successfully"})
+	baseResult.Success = true
+	baseResult.Result = call
+	c.JSON(http.StatusOK, baseResult)
 }

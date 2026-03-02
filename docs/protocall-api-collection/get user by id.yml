@@ -1,0 +1,18 @@
+info:
+  name: get user by id
+  type: http
+  seq: 6
+
+http:
+  method: GET
+  url: "{{BASE_URL}}/users/3"
+  headers:
+    - name: Authorization
+      value: Bearers eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ1c2VybmFtZSI6ImFkbWluIn0.yaJeV41wMc76svUwbALfLQqFH0FwVkVUr4Uj2bvFsyU
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

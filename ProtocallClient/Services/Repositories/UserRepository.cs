@@ -70,5 +70,24 @@ namespace ProtocallClient.Services.Repositories
                 return BaseResult<FriendshipDTO>.Failure($"Error while adding friend: {ex.Message}", System.Net.HttpStatusCode.InternalServerError);
             }
         }
+
+        public async Task<BaseResult<UserDTO>> GetByIdAsync(int userId)
+        {
+            string token = _appState.Token;
+            try
+            {
+                var request = new HttpRequestMessage(HttpMethod.Get, $"{Endpoints.UserById}{userId}");
+                request.Headers.Add("Authorization", $"Bearer {token}");
+                var response = await _httpClient.SendAsync(request);
+
+                BaseResult<UserDTO> result = await response.Content.ReadFromJsonAsync<BaseResult<UserDTO>>();
+                result.StatusCode = response.StatusCode;
+                return result;
+            }
+            catch (Exception ex)
+            {
+                return BaseResult<UserDTO>.Failure($"Error while getting user by id: {ex.Message}", System.Net.HttpStatusCode.InternalServerError);
+            }
+        }
     }
 }

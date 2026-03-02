@@ -12,6 +12,7 @@
 @inject AppConstants Constants;
 @inject AppState AppState;
 @inject UserRepository UserRepo;
+@inject NavigationManager Navigation;
 
 @page "/my-contacts"
 @code {
@@ -60,7 +61,7 @@
     <MudContainer Class="d-flex justify-content-end align-content-end m-3 w-100">
         <MudButton Variant="Variant.Filled" Color="Color.Primary"
             OnClick="(() => _displayAddFriendModal = true)">
-            Add a Friend
+            @Localizer["AddFriendLbl"]
         </MudButton>
     </MudContainer>
 
@@ -69,14 +70,22 @@
         <MudGrid>
             @foreach (var contact in Model.Items)
             {
-                <MudItem xs="12" sm="6" md="4" lg="3">
+                <MudItem xs="12" sm="4" md="4" lg="3" Class="p-2">
                     <MudCard>
                         <MudCardHeader>
-                            <MudIcon Icon="@Icons.Material.Filled.AccountCircle" Size="Size.Small" />
+                            <MudIcon Icon="@Icons.Material.Filled.AccountCircle" Size="Size.Medium" />
                             <MudText>@contact.Username</MudText>
                         </MudCardHeader>
                         <MudCardContent>
                             <MudText>@contact.Email</MudText>
+                            <MudContainer>
+                                <MudButton  
+                                    Variant="Variant.Filled" Color="Color.Secondary"
+                                    OnClick="@(() => Navigation.NavigateTo($"/call-setup/{contact.Id}"))"
+                                >
+                                    <MudIcon Icon="@Icons.Material.Filled.Call" Size="Size.Medium" />
+                                 </MudButton>
+                            </MudContainer>
                         </MudCardContent>
                     </MudCard>
                 </MudItem>
@@ -98,7 +107,7 @@
         />
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="(() => _displayAddFriendModal = false)">Cancel</MudButton>
+        <MudButton OnClick="(() => _displayAddFriendModal = false)">@Localizer["CancelLbl"]</MudButton>
         <MudButton OnClick="AddFriend" Color="Color.Primary">@Localizer["AddFriendLbl"]</MudButton>
     </DialogActions>
 </MudDialog>

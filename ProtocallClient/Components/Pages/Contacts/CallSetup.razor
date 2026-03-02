@@ -1,0 +1,74 @@
+﻿@using Microsoft.Extensions.Localization
+@using ProtocallClient.Components.Shared
+@using ProtocallClient.DTOs.Users
+@using ProtocallClient.DTOs.Wrappers
+@using ProtocallClient.Resources.Localizer
+@using ProtocallClient.Services.Repositories
+
+@inject IStringLocalizer<AppResources> Localizer;
+@inject CallRepository CallRepo;
+@inject UserRepository UserRepo;
+@inject ISnackbar Snackbar;
+@inject NavigationManager Navigation;
+
+@page "/call-setup/{UserId:int}"
+
+@code {
+
+    [Parameter]
+    public int UserId { get; set; }
+
+    public bool _isLoading = false;
+
+    BaseResult<UserDTO> Model;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if(UserId <= 0)
+        {
+            Snackbar.Add("Invalid user to call", Severity.Warning);
+            Navigation.NavigateTo("/my-contacts");
+            return;
+        }
+
+        _isLoading = true;
+        Model = await UserRepo.GetByIdAsync(UserId);
+        _isLoading = false;
+        if (Model.HasError)
+        {
+            Snackbar.Add($"Error loading user to call: {Model.ErrorMessage}", Severity.Error);
+            Navigation.NavigateTo("/my-contacts");
+        }
+        StateHasChanged();
+    }
+}
+
+<MudContainer MaxWidth="MaxWidth.False" Class="d-flex m-3 p-3 justify-content-center align-center" Style="height: 80vh;">
+    @if(Model != null && !Model.HasError)
+    {
+        <MudGrid Justify="Justify.Center">
+            <MudItem xs="12">
+                <MudPaper Class="m-2 p-2">
+                    <MudText Class="text-center" Typo="Typo.body1">@Localizer["CallingLbl"] @Model.Result.Username </MudText>
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12">
+                <MudPaper>
+                    <MudButtonGroup>
+                        <MudToggleIconButton Icon="@Icons.Material.Filled.Mic" ToggledIcon="@Icons.Material.Filled.MicOff">
+                        </MudToggleIconButton>
+                    </MudButtonGroup>
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+    }
+
+    @if (Model != null && Model.HasError)
+    {
+        <MudGrid Justify="Justify.Center">
+            <MudText Typo="Typo.h6" Color="Color.Error">@Localizer["ErrorLoadingCallLbl"]: @Model.ErrorMessage</MudText>
+        </MudGrid>
+    }
+
+    <ContentLoading IsLoading="_isLoading" LoadingText="@Localizer["LoadingLbl"]"/>
+</MudContainer>

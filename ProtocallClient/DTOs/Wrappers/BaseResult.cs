@@ -8,7 +8,9 @@ namespace ProtocallClient.DTOs.Wrappers
 {
     public class BaseResult<T>
     {
-        public T? Value { get; set; }
+
+        [JsonPropertyName("result")]
+        public T? Result { get; set; }
         [JsonPropertyName("error_message")]
         public string ErrorMessage { get; set; } = string.Empty;
         public HttpStatusCode StatusCode { get; set; }
@@ -16,7 +18,7 @@ namespace ProtocallClient.DTOs.Wrappers
                 
         public BaseResult(T? value, string errorMessage, HttpStatusCode statusCode)
         {
-            Value = value;
+            Result = value;
             ErrorMessage = errorMessage;
             StatusCode = statusCode;
         }

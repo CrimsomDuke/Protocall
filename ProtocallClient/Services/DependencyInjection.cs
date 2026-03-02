@@ -30,6 +30,7 @@ namespace ProtocallClient.Services
             //repositories
             services.AddScoped<AuthRepository>();
             services.AddScoped<UserRepository>();
+            services.AddScoped<CallRepository>();
         }
     }
 }
