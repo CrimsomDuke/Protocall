@@ -11,15 +11,22 @@ namespace ProtocallClient.Providers
     public class CustomAuthStateProvider : AuthenticationStateProvider
     {
         private readonly AppState appState;
+        private readonly AppConstants _appConstants;
 
-        public CustomAuthStateProvider(AppState appState)
+        public CustomAuthStateProvider(AppState appState, AppConstants constants)
         {
             this.appState = appState;
+            _appConstants = constants;
         }
 
         public async override Task<AuthenticationState> GetAuthenticationStateAsync()
         {
             var token = appState.Token;
+            if(string.IsNullOrEmpty(token))
+            {
+                token = await SecureStorage.GetAsync(_appConstants.JWT_TOKEN_LABEL_);
+                appState.Token = (token + string.Empty);
+            }
 
             if(string.IsNullOrEmpty(token))
             {
