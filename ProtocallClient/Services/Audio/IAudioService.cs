@@ -6,8 +6,10 @@ namespace ProtocallClient.Services.Audio
 {
     public interface IAudioService
     {
-        string AudioDeviceName { get; set; }
-        void Start();
-        void Stop();
+        string AudioDeviceName { get; set; };
+        bool IsRecording { get; }
+        Task StartRecording();
+        Task StopRecording();
+        IAsyncEnumerable<byte[]> GetAudioStreamAsync(CancellationToken ct);
     }
 }
