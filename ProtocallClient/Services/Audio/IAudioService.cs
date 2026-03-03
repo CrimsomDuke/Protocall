@@ -14,5 +14,7 @@ namespace ProtocallClient.Services.Audio
 
         Task PlayAudioChunkAsync(byte[] chunk);
 
+        Task<bool> CheckAndRequestMicPermissions();
+
     }
 }

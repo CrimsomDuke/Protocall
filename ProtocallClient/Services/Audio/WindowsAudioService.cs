@@ -69,5 +69,11 @@ namespace ProtocallClient.Services.Audio
             _waveProvider.AddSamples(chunk, 0, chunk.Length);
             await Task.CompletedTask;
         }
+
+        public Task<bool> CheckAndRequestMicPermissions()
+        {
+            Console.WriteLine("Windows does not require explicit microphone permissions, but ensure your app has the necessary capabilities declared.");
+            return Task.FromResult(true);
+        }
     }
 }

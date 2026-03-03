@@ -3,13 +3,17 @@
 @using ProtocallClient.DTOs.Users
 @using ProtocallClient.DTOs.Wrappers
 @using ProtocallClient.Resources.Localizer
+@using ProtocallClient.Services.Audio
 @using ProtocallClient.Services.Repositories
+
+@implements IDisposable
 
 @inject IStringLocalizer<AppResources> Localizer;
 @inject CallRepository CallRepo;
 @inject UserRepository UserRepo;
 @inject ISnackbar Snackbar;
 @inject NavigationManager Navigation;
+@inject IAudioService AudioService;
 
 @page "/call-setup/{UserId:int}"
 
@@ -21,6 +25,9 @@
     public bool _isLoading = false;
 
     BaseResult<UserDTO> Model;
+
+    private bool _isMicOn;
+    private CancellationTokenSource _cts;
 
     protected override async Task OnInitializedAsync()
     {
@@ -41,6 +48,75 @@
         }
         StateHasChanged();
     }
+
+    public async void Dispose()
+    {
+        _cts.Cancel();
+        _cts.Dispose();
+        // Fire and forget stop
+        _ = AudioService.StopRecording();
+    }
+
+    private async Task HandleToggleMicAsync(bool toggled)
+    {
+
+        if (toggled)
+        {
+            bool isGranted = await AudioService.CheckAndRequestMicPermissions();
+            if (!isGranted)
+            {
+                Snackbar.Add(Localizer["MicPermissionsNotGrantedLbl"], Severity.Error);
+                _isMicOn = false;
+                return;
+            }
+        }
+
+        _isMicOn = toggled;
+        if (_isMicOn)
+        {
+            await StartMicTest();
+        }
+        else
+        {
+            await StopMicTest();
+        }
+    }
+
+    private async Task StartMicTest()
+    {
+        _cts = new CancellationTokenSource();
+
+        try
+        {
+            await AudioService.StartRecording();
+
+            // The loop will "throw" here when _cts.Cancel() is called
+            await foreach (var chunk in AudioService.GetAudioStreamAsync(_cts.Token))
+            {
+                await AudioService.PlayAudioChunkAsync(chunk);
+
+                StateHasChanged();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            Snackbar.Add("Mic test stopped.", Severity.Info);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add("Actual Mic error: " + ex.Message, Severity.Error);
+        }
+        finally
+        {
+            StateHasChanged();
+        }
+    }
+    private async Task StopMicTest()
+    {
+        _cts.Cancel();
+        await AudioService.StopRecording();
+        StateHasChanged();
+    }
 }
 
 <MudContainer MaxWidth="MaxWidth.False" Class="d-flex m-3 p-3 justify-content-center align-center" Style="height: 80vh;">
@@ -55,8 +131,14 @@
             <MudItem xs="12">
                 <MudPaper>
                     <MudButtonGroup>
-                        <MudToggleIconButton Icon="@Icons.Material.Filled.Mic" ToggledIcon="@Icons.Material.Filled.MicOff">
-                        </MudToggleIconButton>
+                        <MudToggleIconButton 
+                            Icon="@Icons.Material.Filled.MicOff" 
+                            ToggledIcon="@Icons.Material.Filled.Mic"
+                            Color="Color.Error"
+                            Variant="Variant.Outlined"
+                            ToggledColor="Color.Success"
+                            ToggledChanged="HandleToggleMicAsync"
+                        />
                     </MudButtonGroup>
                 </MudPaper>
             </MudItem>

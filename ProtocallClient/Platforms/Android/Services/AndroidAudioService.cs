@@ -108,6 +108,18 @@ namespace ProtocallClient.Services.Audio
 
             await Task.Run(() => _audioTrack.Write(chunk, 0, chunk.Length));
         }
+
+        public async Task<bool> CheckAndRequestMicPermissions()
+        {
+            var status = await Permissions.CheckStatusAsync<Permissions.Microphone>();
+
+            if (status == PermissionStatus.Granted)
+                return true;
+
+            status = await Permissions.RequestAsync<Permissions.Microphone>();
+
+            return status == PermissionStatus.Granted;
+        }
     }
 }
 #endif
