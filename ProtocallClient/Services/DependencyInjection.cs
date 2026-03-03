@@ -1,4 +1,5 @@
-﻿using ProtocallClient.Services.Repositories;
+﻿using ProtocallClient.Services.Audio;
+using ProtocallClient.Services.Repositories;
 using ProtocallClient.Services.Utils;
 using System;
 using System.Collections.Generic;
@@ -6,7 +7,7 @@ using System.Text;
 
 namespace ProtocallClient.Services
 {
-    public  static class DependencyInjection
+    public static class DependencyInjection
     {
         public static void AddServices(this IServiceCollection services)
         {
@@ -31,6 +32,15 @@ namespace ProtocallClient.Services
             services.AddScoped<AuthRepository>();
             services.AddScoped<UserRepository>();
             services.AddScoped<CallRepository>();
+
+            //services
+
+#if WINDOWS
+            services.AddScoped<IAudioService, WindowsAudioService>();
+#elif ANDROID
+            services.AddScoped<IAudioService, AndroidAudioService>();
+#endif
+
         }
     }
 }

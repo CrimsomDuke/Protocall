@@ -13,6 +13,8 @@ namespace ProtocallClient.Services.Audio
 
         private WaveInEvent _waveSource;
         private Channel<byte[]> _audioChannel;
+        private WaveOutEvent _waveOut;
+        private BufferedWaveProvider _waveProvider;
 
         public string AudioDeviceName { get; set; } = "unknown";
         public bool IsRecording { get; set; }
@@ -41,11 +43,31 @@ namespace ProtocallClient.Services.Audio
             }
         }
 
-        public Task StopRecording()
+        public async Task StopRecording()
         {
-            _waveSource?.StopRecording();
-            _audioChannel?.Writer.Complete();
-            return Task.CompletedTask;
+            IsRecording = false;
+            _waveOut?.Stop();
+            _waveOut?.Dispose();
+            _waveOut = null;
+            await Task.CompletedTask;
+        }
+
+        public async Task PlayAudioChunkAsync(byte[] chunk)
+        {
+            if (_waveOut == null)
+            {
+                _waveOut = new WaveOutEvent();
+                // Match your recording format: 16000Hz, 16-bit, 1 Channel
+                _waveProvider = new BufferedWaveProvider(new WaveFormat(16000, 16, 1))
+                {
+                    DiscardOnBufferOverflow = true
+                };
+                _waveOut.Init(_waveProvider);
+                _waveOut.Play();
+            }
+
+            _waveProvider.AddSamples(chunk, 0, chunk.Length);
+            await Task.CompletedTask;
         }
     }
 }

@@ -1,4 +1,6 @@
-﻿using Android.Media;
+﻿
+#if ANDROID
+using Android.Media;
 using System.Runtime.CompilerServices;
 
 namespace ProtocallClient.Services.Audio
@@ -6,6 +8,9 @@ namespace ProtocallClient.Services.Audio
     public class AndroidAudioService : IAudioService
     {
         private AudioRecord _audioRecord;
+
+        private AudioTrack _audioTrack;
+
         private int _bufferSize;
         private readonly int _sampleRate = 16000;
 
@@ -78,5 +83,31 @@ namespace ProtocallClient.Services.Audio
 
             await Task.CompletedTask;
         }
+
+        public async Task PlayAudioChunkAsync(byte[] chunk)
+        {
+            if (_audioTrack == null || _audioTrack.State.Equals(AudioTrackState.Initialized))
+            {
+                // The fix: Use AudioUsageKind.VoiceCommunication
+                var attributes = new AudioAttributes.Builder()
+                    .SetUsage(AudioUsageKind.VoiceCommunication)
+                    .SetContentType(AudioContentType.Speech)
+                    .Build();
+
+                var format = new AudioFormat.Builder()
+                    .SetEncoding(Encoding.Pcm16bit)
+                    .SetSampleRate(16000)
+                    .SetChannelMask(ChannelOut.Mono)
+                    .Build();
+
+                int outBufSize = AudioTrack.GetMinBufferSize(16000, ChannelOut.Mono, Encoding.Pcm16bit);
+
+                _audioTrack = new AudioTrack(attributes, format, outBufSize, AudioTrackMode.Stream, 0);
+                _audioTrack.Play();
+            }
+
+            await Task.Run(() => _audioTrack.Write(chunk, 0, chunk.Length));
+        }
     }
 }
+#endif
