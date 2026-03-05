@@ -1,12 +1,17 @@
 package main
 
 import (
-	"crimsomlabs.com/protocall_server/src/controllers/calls"
-	"crimsomlabs.com/protocall_server/src/controllers/users"
 	"database/sql"
 	"embed"
+	"fmt"
 	"log"
+	"net"
 	"os"
+
+	"crimsomlabs.com/protocall_server/proto"
+	"crimsomlabs.com/protocall_server/src/controllers/calls"
+	"crimsomlabs.com/protocall_server/src/controllers/users"
+	grpc_server "crimsomlabs.com/protocall_server/src/grpc_service"
 
 	"crimsomlabs.com/protocall_server/src/conn"
 	"crimsomlabs.com/protocall_server/src/controllers"
@@ -37,6 +42,10 @@ func main() {
 		log.Println(err.Error())
 		panic("Error loading .env file")
 	}
+
+	var grpcServerInstance *grpc_server.CallGrpcServer
+
+	go SetupGRPCServer(grpcServerInstance)
 
 	connString := getConnString()
 	db, err := sql.Open("postgres", connString)
@@ -99,6 +108,25 @@ func setupControllers(r *gin.Engine, root string) {
 
 	callController := calls.NewCallController()
 	callController.Init(v1)
+}
+
+func SetupGRPCServer(grpcInstance *grpc.CallGrpcServer) {
+	portNum := ":" + os.Getenv("GRPC_PORT")
+
+	lis, err := net.Listen("tcp", portNum)
+	if err != nil {
+		log.Fatalf("failed to listen: %v", err)
+	}
+
+	s := grpc.NewServer()
+	proto.RegisterCallServiceServer(s, grpcInstance)
+
+	fmt.Println("gRPC Server running on :50051")
+	if err := s.Serve(lis); err != nil {
+		log.Fatalf("Failed to serve gRPC: %v", err)
+	}
+
+	log.Println("GRPC SERVER STARTED")
 }
 
 func getConnString() string {

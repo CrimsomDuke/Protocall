@@ -1,0 +1,25 @@
+syntax = "proto3";
+package protocall;
+option go_package = "crimsomlabs.com/protocall_server/proto";
+
+service CallService {
+  // Bidirectional stream for real-time audio
+  rpc StreamAudio(stream AudioPacket) returns (stream AudioPacket);
+
+  // Server-to-Client stream for notifications (Incoming calls, etc.)
+  rpc SubscribeNotifications(Empty) returns (stream Notification);
+}
+
+message AudioPacket {
+  int64 call_id = 1;
+  int64 sender_id = 2;
+  bytes data = 3; // The raw PCM bytes from your AudioService
+}
+
+message Notification {
+  string type = 1; // "INCOMING_CALL", "CALL_ENDED"
+  string message = 2;
+  string call_code = 3;
+}
+
+message Empty {}
