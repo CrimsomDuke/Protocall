@@ -12,6 +12,7 @@ import (
 	"crimsomlabs.com/protocall_server/src/controllers/calls"
 	"crimsomlabs.com/protocall_server/src/controllers/users"
 	grpc_server "crimsomlabs.com/protocall_server/src/grpc_service"
+	grpc "google.golang.org/grpc"
 
 	"crimsomlabs.com/protocall_server/src/conn"
 	"crimsomlabs.com/protocall_server/src/controllers"
@@ -43,7 +44,7 @@ func main() {
 		panic("Error loading .env file")
 	}
 
-	var grpcServerInstance *grpc_server.CallGrpcServer
+	var grpcServerInstance *grpc_server.CallGrpcServer = &grpc_server.CallGrpcServer{}
 
 	go SetupGRPCServer(grpcServerInstance)
 
@@ -110,7 +111,7 @@ func setupControllers(r *gin.Engine, root string) {
 	callController.Init(v1)
 }
 
-func SetupGRPCServer(grpcInstance *grpc.CallGrpcServer) {
+func SetupGRPCServer(grpcInstance *grpc_server.CallGrpcServer) {
 	portNum := ":" + os.Getenv("GRPC_PORT")
 
 	lis, err := net.Listen("tcp", portNum)
