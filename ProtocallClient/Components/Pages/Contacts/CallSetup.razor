@@ -12,7 +12,6 @@
 @using ProtocallClient.Services.Repositories
 @using ProtocallClient.Services.Utils
 @using Google.Protobuf
-
 @implements IAsyncDisposable
 
 @inject IStringLocalizer<AppResources> Localizer
@@ -192,8 +191,8 @@
         if (_isMicOn) await StopMicTest();
 
         // 1. Hardware Check
-        var status = await Permissions.RequestAsync<Permissions.Microphone>();
-        if (status != PermissionStatus.Granted)
+        bool isGranted = await AudioService.CheckAndRequestMicPermissions();
+        if (!isGranted)
         {
             Snackbar.Add("Microphone permission denied.", Severity.Error);
             return;
