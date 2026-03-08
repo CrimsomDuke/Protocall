@@ -8,6 +8,7 @@ namespace ProtocallClient.Services.Utils
     {
         public string Token { get; set; } = string.Empty;
         public string Username { get; set; } = string.Empty;
+        public int UserId { get; set; } = 0;
 
         public event Action OnChange = delegate { };
         public void NotifyStateChanged() => OnChange?.Invoke();

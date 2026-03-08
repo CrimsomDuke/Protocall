@@ -1,5 +1,5 @@
-﻿using Android.Telecom;
-using ProtocallClient.Services.Audio;
+﻿using ProtocallClient.Services.Audio;
+using ProtocallClient.Services.Notifications;
 using ProtocallClient.Services.Repositories;
 using ProtocallClient.Services.Utils;
 using System;
@@ -42,7 +42,8 @@ namespace ProtocallClient.Services
             services.AddScoped<IAudioService, AndroidAudioService>();
 #endif
 
-
+            services.AddSingleton<CallManager>();
+            services.AddSingleton<NotificationService>();
 
         }
     }

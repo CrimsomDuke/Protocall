@@ -5,15 +5,19 @@ import (
 	"net/http"
 	"time"
 
+	"crimsomlabs.com/protocall_server/proto"
 	"crimsomlabs.com/protocall_server/src/conn"
+	grpc_server "crimsomlabs.com/protocall_server/src/grpc_service"
 	"crimsomlabs.com/protocall_server/src/middlewares"
 	"crimsomlabs.com/protocall_server/src/models/calls"
+	"crimsomlabs.com/protocall_server/src/services"
 	"crimsomlabs.com/protocall_server/src/shared/wrappers"
 	"crimsomlabs.com/protocall_server/src/viewmodels"
 	"github.com/gin-gonic/gin"
 )
 
 type CallController struct {
+	CallServer *grpc_server.CallGrpcServer
 }
 
 func NewCallController() *CallController {
@@ -35,6 +39,17 @@ func (cc *CallController) StartCall(c *gin.Context) {
 		baseResult.ErrorMessage = err.Error()
 		baseResult.Success = false
 		c.JSON(http.StatusBadRequest, baseResult)
+		return
+	}
+
+	token := c.Request.Header.Get("Authorization")
+	token = token[len("Bearer "):]
+
+	user, _ := services.UserServiceInstance.GetUserByToken(token)
+	if user == nil {
+		baseResult.Success = false
+		baseResult.ErrorMessage = "User not found or unauthorized"
+		c.JSON(http.StatusUnauthorized, baseResult)
 		return
 	}
 
@@ -68,6 +83,22 @@ func (cc *CallController) StartCall(c *gin.Context) {
 
 	call.CallParticipations = callParticipations
 
+	call.CreatorName = user.Username
+
+	go func() {
+		for _, userID := range startCallVM.CallMembersIDs {
+			if userID == user.ID {
+				continue
+			}
+			cc.CallServer.NotifyUser(userID, &proto.Notification{
+				Type: "INCOMING_CALL",
+				// Now call.CreatorName is guaranteed to be set
+				Message:  fmt.Sprintf("Incoming call from %s", call.CreatorName),
+				CallCode: call.Code,
+			})
+		}
+	}()
+
 	baseResult.Success = true
 	baseResult.Result = call
 
@@ -96,6 +127,29 @@ func (cc *CallController) EndCall(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, baseResult)
 		return
 	}
+
+	var participants []calls.CallParticipation
+	if err := conn.DbInstance.Model(&participants).
+		Where("call_id = ?", endCallVM.CallId).
+		Find(&participants).Error; err != nil {
+		baseResult.ErrorMessage = err.Error()
+		baseResult.Success = false
+		c.JSON(http.StatusInternalServerError, baseResult)
+		return
+	}
+
+	go func() {
+		for _, p := range participants {
+			// Skip the person who hung up (using the 'user' object from your StartCall logic or Auth)
+
+			cc.CallServer.NotifyUser(p.UserID, &proto.Notification{
+				Type:     "CALL_ENDED",
+				Message:  "The call has ended",
+				CallCode: "",
+			})
+		}
+
+	}()
 
 	baseResult.Success = true
 	baseResult.Result = call

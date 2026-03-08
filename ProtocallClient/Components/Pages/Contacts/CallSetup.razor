@@ -1,65 +1,147 @@
-﻿@using Microsoft.Extensions.Localization
+﻿@page "/call-setup/{UserId:int}"
+
+@using Microsoft.Extensions.Localization
 @using ProtocallClient.Components.Shared
+@using ProtocallClient.DTOs.Entities.Calls
+@using ProtocallClient.DTOs.Responses.Entities
 @using ProtocallClient.DTOs.Users
 @using ProtocallClient.DTOs.Wrappers
 @using ProtocallClient.Resources.Localizer
 @using ProtocallClient.Services.Audio
+@using ProtocallClient.Services.Notifications
 @using ProtocallClient.Services.Repositories
+@using ProtocallClient.Services.Utils
+@using Google.Protobuf
 
-@implements IDisposable
+@implements IAsyncDisposable
 
-@inject IStringLocalizer<AppResources> Localizer;
-@inject CallRepository CallRepo;
-@inject UserRepository UserRepo;
-@inject ISnackbar Snackbar;
-@inject NavigationManager Navigation;
-@inject IAudioService AudioService;
+@inject IStringLocalizer<AppResources> Localizer
+@inject CallRepository CallRepo
+@inject UserRepository UserRepo
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+@inject IAudioService AudioService
+@inject CallManager CallManager
+@inject AppState AppState
 
-@page "/call-setup/{UserId:int}"
+<MudContainer MaxWidth="MaxWidth.False" Class="d-flex flex-column justify-center align-center" Style="height: 85vh;">
+
+    @if (Model != null && !Model.HasError)
+    {
+        <MudGrid Justify="Justify.Center">
+            <MudItem xs="12" Class="d-flex justify-center">
+                <MudAvatar Color="Color.Primary" Style="height:100px; width:100px; font-size:2rem;">
+                    @Model.Result.Username.Substring(0, 1).ToUpper()
+                </MudAvatar>
+            </MudItem>
+
+            <MudItem xs="12">
+                <MudText Align="Align.Center" Typo="Typo.h5" Class="mud-text-secondary">
+                    @Localizer["CallingLbl"] <b>@Model.Result.Username</b>
+                </MudText>
+                <MudText Align="Align.Center" Typo="Typo.caption" Color="Color.Info">
+                    @StatusMessage
+                </MudText>
+            </MudItem>
+
+            <MudItem xs="12" Class="d-flex justify-center mt-6">
+                <MudPaper Elevation="4" Class="pa-4 rounded-pill">
+                    <MudStack Row="true" Spacing="4" AlignItems="AlignItems.Center">
+
+                        @* Mic Test Toggle *@
+                        <MudTooltip Text="Test Microphone">
+                            <MudToggleIconButton Toggled="_isMicOn"
+                                                 ToggledChanged="HandleToggleMicAsync"
+                                                 Icon="@Icons.Material.Filled.MicOff"
+                                                 ToggledIcon="@Icons.Material.Filled.Mic"
+                                                 Color="Color.Error"
+                                                 ToggledColor="Color.Success"
+                                                 Variant="Variant.Filled"
+                                                 Disabled="@CallManager.IsCallActive" />
+                        </MudTooltip>
+
+                        <MudDivider Vertical="true" FlexItem="true" />
+
+                        @* Action Buttons *@
+                        @if (!CallManager.IsCallActive)
+                        {
+                            <MudButton Variant="Variant.Filled"
+                                       StartIcon="@Icons.Material.Filled.Phone"
+                                       Color="Color.Primary"
+                                       Size="Size.Large"
+                                       Class="rounded-pill px-6"
+                                       OnClick="Join">
+                                @Localizer["StartCallBtn"]
+                            </MudButton>
+                        }
+                        else
+                        {
+                            <MudButton Variant="Variant.Filled"
+                                       StartIcon="@Icons.Material.Filled.CallEnd"
+                                       Color="Color.Error"
+                                       Size="Size.Large"
+                                       Class="rounded-pill px-6"
+                                       OnClick="HangUp">
+                                @Localizer["HangUpBtn"]
+                            </MudButton>
+                        }
+                    </MudStack>
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+    }
+
+    @if (Model != null && Model.HasError)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Filled" Class="mt-4">
+            @Localizer["ErrorLoadingCallLbl"]: @Model.ErrorMessage
+        </MudAlert>
+    }
+
+    <ContentLoading IsLoading="_isLoading" LoadingText="@Localizer["LoadingLbl"]" />
+</MudContainer>
 
 @code {
+    [Parameter] public int UserId { get; set; }
 
-    [Parameter]
-    public int UserId { get; set; }
-
-    public bool _isLoading = false;
-
-    BaseResult<UserDTO> Model;
-
+    private bool _isLoading = false;
+    private int CallId { get; set; } = 0;
+    private BaseResult<UserDTO> Model;
     private bool _isMicOn;
-    private CancellationTokenSource _cts;
+    private CancellationTokenSource _testCts;
+
+    private string StatusMessage => CallManager.IsCallActive ? "Connected - Secure Voice" : "Ready to connect";
 
     protected override async Task OnInitializedAsync()
     {
-        if(UserId <= 0)
+        if (UserId <= 0)
         {
             Snackbar.Add("Invalid user to call", Severity.Warning);
             Navigation.NavigateTo("/my-contacts");
             return;
         }
 
+        // Subscribe to CallManager events so the UI updates if the other person hangs up
+        CallManager.OnCallStateChanged += HandleCallStateChanged;
+
         _isLoading = true;
         Model = await UserRepo.GetByIdAsync(UserId);
         _isLoading = false;
+
         if (Model.HasError)
         {
-            Snackbar.Add($"Error loading user to call: {Model.ErrorMessage}", Severity.Error);
+            Snackbar.Add($"Error loading user: {Model.ErrorMessage}", Severity.Error);
             Navigation.NavigateTo("/my-contacts");
         }
-        StateHasChanged();
     }
 
-    public async void Dispose()
+    private async void HandleCallStateChanged()
     {
-        _cts.Cancel();
-        _cts.Dispose();
-        // Fire and forget stop
-        _ = AudioService.StopRecording();
+        await InvokeAsync(StateHasChanged);
     }
 
     private async Task HandleToggleMicAsync(bool toggled)
     {
-
         if (toggled)
         {
             bool isGranted = await AudioService.CheckAndRequestMicPermissions();
@@ -69,88 +151,98 @@
                 _isMicOn = false;
                 return;
             }
-        }
-
-        _isMicOn = toggled;
-        if (_isMicOn)
-        {
+            _isMicOn = true;
             await StartMicTest();
         }
         else
         {
+            _isMicOn = false;
             await StopMicTest();
         }
     }
 
     private async Task StartMicTest()
     {
-        _cts = new CancellationTokenSource();
-
+        _testCts = new CancellationTokenSource();
         try
         {
             await AudioService.StartRecording();
-
-            // The loop will "throw" here when _cts.Cancel() is called
-            await foreach (var chunk in AudioService.GetAudioStreamAsync(_cts.Token))
+            await foreach (var chunk in AudioService.GetAudioStreamAsync(_testCts.Token))
             {
+                // Systems loop: Local loopback for testing
                 await AudioService.PlayAudioChunkAsync(chunk);
-
-                StateHasChanged();
             }
         }
-        catch (OperationCanceledException)
-        {
-            Snackbar.Add("Mic test stopped.", Severity.Info);
-        }
+        catch (OperationCanceledException) { /* Handled silently */ }
         catch (Exception ex)
         {
-            Snackbar.Add("Actual Mic error: " + ex.Message, Severity.Error);
-        }
-        finally
-        {
-            StateHasChanged();
+            Snackbar.Add("Mic error: " + ex.Message, Severity.Error);
         }
     }
+
     private async Task StopMicTest()
     {
-        _cts.Cancel();
+        _testCts?.Cancel();
         await AudioService.StopRecording();
-        StateHasChanged();
+    }
+
+    private async Task Join()
+    {
+        // Safety: Stop test if running
+        if (_isMicOn) await StopMicTest();
+
+        // 1. Hardware Check
+        var status = await Permissions.RequestAsync<Permissions.Microphone>();
+        if (status != PermissionStatus.Granted)
+        {
+            Snackbar.Add("Microphone permission denied.", Severity.Error);
+            return;
+        }
+
+        // 2. Server-side orchestration
+        StartCallRequest startCallRequest = new StartCallRequest(new List<int>
+        {
+            AppState.UserId, UserId
+        });
+
+        BaseResult<CallDTO> call = await CallRepo.StartCall(startCallRequest);
+
+        if (call.HasError)
+        {
+            Snackbar.Add($"Error starting call: {call.ErrorMessage}", Severity.Error);
+            return;
+        }
+
+        CallId = call.Result!.Id;
+
+        // 3. Start gRPC Audio Pipeline
+        // Note: Use long if your backend IDs are int64
+        await CallManager.StartCallAsync(CallId, AppState.UserId);
+    }
+
+    private async Task HangUp()
+    {
+        await CallManager.LeaveCall();
+
+        EndCallRequest endCallRequest = new EndCallRequest(CallId);
+        await CallRepo.EndCall(endCallRequest);
+
+        Snackbar.Add("Call ended", Severity.Normal);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        // Unsubscribe from events to prevent memory leaks
+        CallManager.OnCallStateChanged -= HandleCallStateChanged;
+
+        _testCts?.Cancel();
+        _testCts?.Dispose();
+
+        if (CallManager.IsCallActive)
+        {
+            await CallManager.LeaveCall();
+        }
+
+        await AudioService.StopRecording();
     }
 }
-
-<MudContainer MaxWidth="MaxWidth.False" Class="d-flex m-3 p-3 justify-content-center align-center" Style="height: 80vh;">
-    @if(Model != null && !Model.HasError)
-    {
-        <MudGrid Justify="Justify.Center">
-            <MudItem xs="12">
-                <MudPaper Class="m-2 p-2">
-                    <MudText Class="text-center" Typo="Typo.body1">@Localizer["CallingLbl"] @Model.Result.Username </MudText>
-                </MudPaper>
-            </MudItem>
-            <MudItem xs="12">
-                <MudPaper>
-                    <MudButtonGroup>
-                        <MudToggleIconButton 
-                            Icon="@Icons.Material.Filled.MicOff" 
-                            ToggledIcon="@Icons.Material.Filled.Mic"
-                            Color="Color.Error"
-                            Variant="Variant.Outlined"
-                            ToggledColor="Color.Success"
-                            ToggledChanged="HandleToggleMicAsync"
-                        />
-                    </MudButtonGroup>
-                </MudPaper>
-            </MudItem>
-        </MudGrid>
-    }
-
-    @if (Model != null && Model.HasError)
-    {
-        <MudGrid Justify="Justify.Center">
-            <MudText Typo="Typo.h6" Color="Color.Error">@Localizer["ErrorLoadingCallLbl"]: @Model.ErrorMessage</MudText>
-        </MudGrid>
-    }
-
-    <ContentLoading IsLoading="_isLoading" LoadingText="@Localizer["LoadingLbl"]"/>
-</MudContainer>

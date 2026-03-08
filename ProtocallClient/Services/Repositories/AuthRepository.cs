@@ -39,7 +39,13 @@ namespace ProtocallClient.Services.Repositories
                     {
                         await SecureStorage.Default.SetAsync(_appConstants.JWT_TOKEN_LABEL_, token);
                         _appState.Token = token;
-                        return await GetMe(token);
+                        var user = await GetMe(token);
+
+                        _appState.Username = user.Result!.Username;
+                        _appState.UserId = user.Result!.Id;
+
+                        return user;
+
                     }
                     return BaseResult<UserDTO>.Failure("Token was empty", response.StatusCode);
                 }
