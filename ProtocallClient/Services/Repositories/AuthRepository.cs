@@ -113,6 +113,14 @@ namespace ProtocallClient.Services.Repositories
             }
         }
 
+        public async Task Logout()
+        {
+            SecureStorage.Default.Remove(_appConstants.JWT_TOKEN_LABEL_);
+            _appState.Token = null;
+            _appState.Username = null;
+            _appState.UserId = 0;
+        }
+
         private class AuthResponse
         {
             public string Token { get; set; }

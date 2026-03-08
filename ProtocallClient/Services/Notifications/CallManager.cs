@@ -1,6 +1,6 @@
 ﻿using Google.Protobuf;
 using Grpc.Core;
-using GrpcProtocallClient;
+using Protocall.Generated.Grains;
 using ProtocallClient.Services.Audio;
 using System;
 using System.Collections.Generic;

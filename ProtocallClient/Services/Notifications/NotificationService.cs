@@ -1,5 +1,5 @@
 ﻿using Grpc.Core;
-using GrpcProtocallClient;
+using Protocall.Generated.Grains;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using System;

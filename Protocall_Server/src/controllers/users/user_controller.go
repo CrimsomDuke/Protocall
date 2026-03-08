@@ -55,7 +55,7 @@ func (u *UserController) GetMyContacts(c *gin.Context) {
 		limit = 10
 	}
 
-	var friendships []users.Friendship
+	var friendships []users.Friendship = []users.Friendship{}
 	var totalItems int64
 
 	err = conn.DbInstance.Model(&users.Friendship{}).

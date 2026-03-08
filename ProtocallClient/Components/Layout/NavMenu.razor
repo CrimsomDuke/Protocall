@@ -1,7 +1,19 @@
 ﻿@using Microsoft.Extensions.Localization
 @using ProtocallClient.Resources.Localizer
+@using ProtocallClient.Services.Repositories
 
 @inject IStringLocalizer<AppResources> Localizer;
+@inject NavigationManager NavigationManager;
+@inject AuthRepository AuthRepository;
+
+
+@code{
+    private async Task Logout()
+    {
+        await AuthRepository.Logout();
+        NavigationManager.NavigateTo("auth/login");
+    }
+}
 
 <MudNavMenu>
     <MudText Typo="Typo.subtitle2" Color="Color.Inherit" Class="ml-4 my-3">
@@ -19,4 +31,11 @@
     <MudNavLink Href="counter" Icon="@Icons.Material.Filled.Add">
         Counter
     </MudNavLink>
+
+    <MudNavGroup Title="@Localizer["OptionsLbl"]">
+        <MudNavLink OnClick="@Logout" Icon="@Icons.Material.Filled.Logout">
+            @Localizer["LogoutLbl"]
+        </MudNavLink>
+    </MudNavGroup>
+
 </MudNavMenu>

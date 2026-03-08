@@ -1,5 +1,5 @@
 syntax = "proto3";
-option csharp_namespace = "GrpcProtocallClient";
+option csharp_namespace = "Protocall.Generated.Grains";
 
 service CallService {
   // Bidirectional stream for real-time audio

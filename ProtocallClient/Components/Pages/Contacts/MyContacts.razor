@@ -65,7 +65,7 @@
         </MudButton>
     </MudContainer>
 
-    @if (Model != null && !Model.HasError)
+    @if (Model.Items != null && !Model.HasError)
     {
         <MudGrid>
             @foreach (var contact in Model.Items)
@@ -93,7 +93,7 @@
         </MudGrid>
     }
 
-    @if (Model != null && Model.HasError)
+    @if (Model.Items != null && Model.HasError)
     {
         <MudText>@Localizer["ErrorLbl"] @Model.ErrorMessage</MudText>
     }

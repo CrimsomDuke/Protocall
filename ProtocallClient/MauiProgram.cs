@@ -1,5 +1,5 @@
 ﻿using Grpc.Net.Client;
-using GrpcProtocallClient;
+using Protocall.Generated.Grains;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Logging;
 using MudBlazor.Services;
